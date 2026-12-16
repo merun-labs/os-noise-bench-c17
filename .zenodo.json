@@ -1,0 +1,25 @@
+{
+  "title": "os-noise-bench-c17: OS Scheduler Noise, Core-0 DPC Tax, and Tail Latency Artifact (ZND-03)",
+  "description": "Zero-dependency ISO C17 artifact accompanying ZND-03 ('Statistical Reproducibility Under OS Scheduler Noise'). Measures QPC clock granularity (100 ns floor), parametric mean/CV breakdown under 8-thread contention (CV = 102.77%, 133.5 us spikes), the Windows Core-0 DPC interrupt tax (rIQR 3.84% idle / 5.30% load on Core 0 vs. 0.33% idle / 0.08% load on Core 2), and 30 null-drift trials comparing sequential means (6.7% FP) vs. ABBA paired medians (0.0% FP, 8.2x lower median error).",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Morbeck, R.",
+      "affiliation": "Merun Labs, Brasília, DF, Brazil",
+      "orcid": "0009-0009-8291-4263"
+    }
+  ],
+  "keywords": [
+    "OS scheduler noise",
+    "core affinity",
+    "tail latency",
+    "interquartile range",
+    "coefficient of variation",
+    "microbenchmarking",
+    "ISO C17",
+    "reproducibility"
+  ],
+  "language": "eng"
+}
