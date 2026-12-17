@@ -1,8 +1,8 @@
 /*
- * os_noise_bench.c — Reproducible ISO C17 Benchmark for ZND-03
+ * os_noise_bench.c — Reproducible ISO C17 Benchmark for ZND-03 (v1.2.0)
  * "Statistical Reproducibility Under OS Scheduler Noise: Quantifying
- *  Warmup Bias, Core Affinity, Tail Latencies (p50/p95/p99 vs. IQR),
- *  and Parametric Breakdown in Sub-Microsecond C17 Kernels"
+ *  Core Affinity, Tail Latencies (p50/p95/p99 vs. IQR), and
+ *  Parametric Breakdown in C17 Kernels"
  *
  * Author: R. Morbeck (Merun Labs, Brasilia, DF, Brazil)
  * ORCID:  0009-0009-8291-4263
@@ -25,6 +25,7 @@
   #include <intrin.h>
 #else
   #include <time.h>
+  #include <unistd.h>
   #include <pthread.h>
   #include <sched.h>
 #endif
@@ -75,7 +76,9 @@ static int pin_current_thread(int core_id) {
 static int unpin_current_thread(void) {
     cpu_set_t set;
     CPU_ZERO(&set);
-    for (int i = 0; i < 64; ++i) CPU_SET(i, &set);
+    long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+    if (ncpu < 1 || ncpu > CPU_SETSIZE) ncpu = 64;
+    for (int i = 0; i < (int)ncpu; ++i) CPU_SET(i, &set);
     return pthread_setaffinity_np(pthread_self(), sizeof(set), &set) == 0 ? 1 : 0;
 }
 #endif
@@ -98,6 +101,9 @@ static DWORD WINAPI bg_worker(LPVOID arg) {
 }
 #else
 static void *bg_worker(void *arg) {
+    /* CRITICAL (v1.2): explicitly unpin worker so Linux pthread_create does NOT inherit
+     * the caller's single-core affinity mask (matching Windows CreateThread semantics). */
+    unpin_current_thread();
     uint64_t x = 0x9e3779b97f4a7c15ULL ^ (uintptr_t)arg;
     while (!g_bg_stop) {
         for (int i = 0; i < 4096; ++i) {
@@ -233,13 +239,13 @@ static void run_series(const char *label, size_t samples, int iters_per_sample, 
 
 /* Experiment 4: Sequential A->B vs Palindromic ABBA under controlled load burst */
 static void run_null_drift_experiment(int n_trials) {
-    int seq_mean_fp = 0, abba_med_fp = 0;
+    int seq_mean_fp = 0, abba_raw_fp = 0, abba_gated_fp = 0, abba_noisy = 0;
     double seq_max_err = 0.0, abba_max_err = 0.0;
     double seq_errs[64], abba_errs[64];
     if (n_trials > 64) n_trials = 64;
 
     const int rounds = 15;
-    const int iters = 40;
+    const int iters = 160; /* >= ~0.7-1.0 ms per block to stay far above QPC 100 ns tick */
 
     for (int tr = 0; tr < n_trials; ++tr) {
         double a_seq[15], b_seq[15];
@@ -247,7 +253,7 @@ static void run_null_drift_experiment(int n_trials) {
         double paired_ratios[15];
         uint64_t acc = 0;
 
-        /* Start 2 background workers mid-way during sequential to emulate realistic OS/cron load shift */
+        /* Start 4 background workers mid-way during 1/3 of trials (phase B in Seq; second half in ABBA) */
         g_bg_stop = 0;
         for (int r = 0; r < rounds; ++r) {
             double t0 = now_ns();
@@ -319,16 +325,18 @@ static void run_null_drift_experiment(int n_trials) {
         double abba_err = fabs(sp.p50 - 1.0) * 100.0;
         abba_errs[tr] = abba_err;
         if (abba_err > abba_max_err) abba_max_err = abba_err;
+        if (abba_err > 3.0) abba_raw_fp++;
+        if (sp.riqr_pct > 5.0) abba_noisy++;
         /* Fail-closed: only report regression if rIQR <= 5% AND |ratio - 1| > 3% */
-        if (sp.riqr_pct <= 5.0 && abba_err > 3.0) abba_med_fp++;
+        if (sp.riqr_pct <= 5.0 && abba_err > 3.0) abba_gated_fp++;
     }
 
     stats_t se = compute_stats(seq_errs, (size_t)n_trials);
     stats_t ae = compute_stats(abba_errs, (size_t)n_trials);
     printf("NULL_DRIFT trials=%d | SEQ_MEAN: med_err=%.2f%% p95_err=%.2f%% max_err=%.2f%% FP(>3%%)=%d/%d (%.1f%%)\n",
            n_trials, se.p50, se.p95, seq_max_err, seq_mean_fp, n_trials, 100.0 * seq_mean_fp / n_trials);
-    printf("NULL_DRIFT trials=%d | ABBA_IQR: med_err=%.2f%% p95_err=%.2f%% max_err=%.2f%% FP(>3%%)=%d/%d (%.1f%%)\n",
-           n_trials, ae.p50, ae.p95, abba_max_err, abba_med_fp, n_trials, 100.0 * abba_med_fp / n_trials);
+    printf("NULL_DRIFT trials=%d | ABBA_IQR: med_err=%.2f%% p95_err=%.2f%% max_err=%.2f%% RAW_FP(>3%%)=%d/%d GATED_FP=%d/%d NOISY=%d/%d (%.1f%%)\n",
+           n_trials, ae.p50, ae.p95, abba_max_err, abba_raw_fp, n_trials, abba_gated_fp, n_trials, abba_noisy, n_trials, 100.0 * abba_gated_fp / n_trials);
 }
 
 int main(void) {
@@ -372,17 +380,18 @@ int main(void) {
     printf("WARMUP_BIAS first_call=%.1f ns | steady_p50=%.1f ns | cold_inflation=%.2fx\n",
            cold_times[0], st_warm.p50, cold_times[0] / st_warm.p50);
 
-    /* Experiment 3: Scheduler noise across 6 regimes (400 samples each, 20 iters/sample) */
+    /* Experiment 3: Scheduler noise across 6 regimes (400 samples each, 200 iters/sample -> >=1 ms blocks) */
     unpin_current_thread();
-    run_series("UNPINNED_IDLE", 400, 20, 10);
+    run_series("UNPINNED_IDLE", 400, 200, 10);
 
     pin_current_thread(0);
-    run_series("PINNED_CORE0_IDLE", 400, 20, 10);
+    run_series("PINNED_CORE0_IDLE", 400, 200, 10);
 
     pin_current_thread(2);
-    run_series("PINNED_CORE2_IDLE", 400, 20, 10);
+    run_series("PINNED_CORE2_IDLE", 400, 200, 10);
 
-    /* Controlled OS contention: 8 busy threads on host */
+    /* Controlled OS contention: unpin BEFORE spawning 8 busy threads across host cores */
+    unpin_current_thread();
     g_bg_stop = 0;
 #ifdef _WIN32
     HANDLE workers[8];
@@ -392,13 +401,13 @@ int main(void) {
     for (int t = 0; t < 8; ++t) pthread_create(&workers[t], NULL, bg_worker, (void *)(uintptr_t)t);
 #endif
     unpin_current_thread();
-    run_series("UNPINNED_8T_LOAD", 400, 20, 10);
+    run_series("UNPINNED_8T_LOAD", 400, 200, 10);
 
     pin_current_thread(0);
-    run_series("PINNED_CORE0_8T_LOAD", 400, 20, 10);
+    run_series("PINNED_CORE0_8T_LOAD", 400, 200, 10);
 
     pin_current_thread(2);
-    run_series("PINNED_CORE2_8T_LOAD", 400, 20, 10);
+    run_series("PINNED_CORE2_8T_LOAD", 400, 200, 10);
 
     g_bg_stop = 1;
 #ifdef _WIN32

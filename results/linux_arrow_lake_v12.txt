@@ -1,0 +1,15 @@
+rm -f os_noise_bench os_noise_bench.exe os_noise_bench.obj
+cc -O2 -std=c17 -Wall -Wextra -Werror -pthread os_noise_bench.c -o os_noise_bench -lm -pthread
+./os_noise_bench
+PARITY_OK hash=0x00f82dc57fbe67b6 buf_bytes=32768
+TIMER_PROBE samples=10000 | p50=15.0 ns p95=16.0 ns p99=16.0 ns min_nonzero=14.0 ns
+WARMUP_BIAS first_call=6255.0 ns | steady_p50=6256.0 ns | cold_inflation=1.00x
+SERIES UNPINNED_IDLE          | mean= 4862.6 sd= 349.3 CV= 7.18% | p50= 4738.8 rIQR= 7.73% | p95= 5128.9 p99= 6275.5 max=  6901.4 p99/p50=1.32x
+SERIES PINNED_CORE0_IDLE      | mean= 4659.6 sd=  25.9 CV= 0.56% | p50= 4650.7 rIQR= 0.43% | p95= 4725.5 p99= 4741.2 max=  4780.7 p99/p50=1.02x
+SERIES PINNED_CORE2_IDLE      | mean= 4594.8 sd=  59.1 CV= 1.29% | p50= 4568.7 rIQR= 1.21% | p95= 4725.4 p99= 4731.5 max=  4749.8 p99/p50=1.04x
+SERIES UNPINNED_8T_LOAD       | mean= 6390.7 sd= 463.3 CV= 7.25% | p50= 6640.7 rIQR= 2.69% | p95= 6649.9 p99= 6653.5 max=  6737.3 p99/p50=1.00x
+SERIES PINNED_CORE0_8T_LOAD   | mean= 6564.2 sd=  91.7 CV= 1.40% | p50= 6569.6 rIQR= 2.69% | p95= 6690.7 p99= 6714.8 max=  6878.9 p99/p50=1.02x
+SERIES PINNED_CORE2_8T_LOAD   | mean= 6452.6 sd= 179.5 CV= 2.78% | p50= 6466.4 rIQR= 5.17% | p95= 6648.8 p99= 6652.6 max=  6681.1 p99/p50=1.03x
+NULL_DRIFT trials=30 | SEQ_MEAN: med_err=2.64% p95_err=58.70% max_err=68.43% FP(>3%)=12/30 (40.0%)
+NULL_DRIFT trials=30 | ABBA_IQR: med_err=0.03% p95_err=0.14% max_err=0.36% RAW_FP(>3%)=0/30 GATED_FP=0/30 NOISY=1/30 (0.0%)
+SINK=0xf2625c9cb2b6954e

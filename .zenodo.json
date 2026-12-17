@@ -1,6 +1,6 @@
 {
   "title": "os-noise-bench-c17: OS Scheduler Noise, Core-0 DPC Tax, and Tail Latency Artifact (ZND-03)",
-  "description": "v1.2.0 (ACM/IEEE/USENIX empirical standard) ISO C17 artifact accompanying ZND-03 ('Statistical Reproducibility Under OS Scheduler Noise'). Quantifies Windows Core-0 DPC tax (11.6x-66x higher rIQR) vs. bare-metal Linux hybrid P/E-core migration (24.38% idle rIQR) and 1.205 ms CFS preemption spikes (CV=504.49% while p50 shifts 0.7%), plus 0/60 (0.0%) A/A false positives for ABBA+rIQR across 60 trials.",
+  "description": "v1.2.0 ISO C17 artifact accompanying ZND-03 ('Statistical Reproducibility Under OS Scheduler Noise'). Quantifies Windows Core-0 DPC tax (11.6x higher idle rIQR vs. Core 2; 5.30% under load), bare-metal Linux EEVDF hybrid P/E-core unpinned jitter (24.38% idle rIQR), parametric mean/CV breakdown (CV=504.49% while p50 shifts 0.7% under same-core contention), and 0/60 controlled A/A false positives for ABBA+rIQR. v1.2 fixes Linux pthread_create affinity inheritance via pre-spawn unpinning, raises Windows batching to 200 iters/sample, and reports p95 and symmetric RAW_FP/GATED_FP.",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
