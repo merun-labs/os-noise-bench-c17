@@ -1,12 +1,12 @@
 # os-noise-bench-c17
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25305915.svg)](https://doi.org/10.5281/zenodo.25305915)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25305914.svg)](https://doi.org/10.5281/zenodo.25305914)
 [![Standard: ISO C17](https://img.shields.io/badge/Standard-ISO%20C17-00599C.svg)]()
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--8291--4263-A6CE39.svg)](https://orcid.org/0009-0009-8291-4263)
 [![Bitcoin Prior Art](https://img.shields.io/badge/Bitcoin%20Block-%23980431-F7931A.svg)](proof/registrarobra/README.md)
 
-**Reproducible artifact (`v1.1.0`, ACM/IEEE/USENIX empirical standard) for ZND-03:** *"Statistical Reproducibility Under OS Scheduler Noise: Quantifying Core Affinity, Tail Latencies (p50/p95/p99 vs. IQR), and Parametric Breakdown Across Windows and Linux"* (R. Morbeck, Merun Labs, Brasília, DF, Brazil).
+**Reproducible artifact (`v1.2.0`, ACM/IEEE/USENIX empirical standard) for ZND-03:** *"Statistical Reproducibility Under OS Scheduler Noise: Quantifying Core Affinity, Tail Latencies (p50/p95/p99 vs. IQR), and Parametric Breakdown Across Windows and Linux"* (R. Morbeck, Merun Labs, Brasília, DF, Brazil).
 
 ## Overview
 
